@@ -394,6 +394,7 @@ class SystemIntegrator:
                 strategy=decision.get('strategy'),
                 risk=decision.get('risk_level'),
                 price=decision.get('price'),  # Use market price if None
+                # Aquí, la gota de datos, enriquecida por la conciencia del océano informativo, se prepara para su viaje.
                 # Inject sophisticated analysis context
                 full_decision_context={
                     'confidence': decision.get('confidence', 0.5),
