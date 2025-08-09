@@ -1,4 +1,8 @@
-# Contenido para: core/analysis/market_data/scrapers/coinglass_scraper.py
+"""
+Enhanced Coinglass Scraper - Trasplante del Sistema Superior
+Implementación evolucionada que combina las capacidades del blueprint genético
+con la arquitectura modular del chasis evolucionado.
+"""
 import asyncio
 from playwright.async_api import async_playwright
 import pandas as pd
@@ -6,12 +10,13 @@ import logging
 import re
 import hashlib
 from datetime import datetime
+from typing import Dict, List, Any, Optional
 
-# Configuración
+# Configuración superior del blueprint
 URL = "https://www.coinglass.com/hyperliquid"
 TIMEOUT = 30000  # ms
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+logger = logging.getLogger("enhanced_coinglass_scraper")
 
 def clean_column_name(name):
     """

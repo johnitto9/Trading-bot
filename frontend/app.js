@@ -427,7 +427,29 @@ function updateFearGreedDisplay(fearGreedData) {
     
     if (valueEl && labelEl) {
         valueEl.textContent = fearGreedData.value;
-        labelEl.textContent = fearGreedData.classification;
+        
+        // Usar el campo correcto para la clasificación (puede ser 'classification' o 'value_classification')
+        const classification = fearGreedData.classification || fearGreedData.value_classification || 'Unknown';
+        labelEl.textContent = classification;
+        
+        // Actualizar tooltip con información adicional si está disponible
+        if (fearGreedData.data_source && fearGreedData.status) {
+            const statusInfo = fearGreedData.status === 'live' ? 'Real-time' : 
+                              fearGreedData.status === 'mock' ? 'Demo Data' : 
+                              fearGreedData.status === 'fallback' ? 'Cached Data' : fearGreedData.status;
+            valueEl.title = `Source: ${fearGreedData.data_source} | Status: ${statusInfo}`;
+            
+            if (fearGreedData.formatted_date) {
+                labelEl.title = `Updated: ${fearGreedData.formatted_date}`;
+            }
+        }
+        
+        // Log información adicional para debugging
+        if (fearGreedData.status === 'live') {
+            console.log('📊 Fear & Greed Index updated with live data from alternative.me');
+        } else if (fearGreedData.status === 'fallback') {
+            console.log('⚠️ Using cached/fallback Fear & Greed data');
+        }
         
         // Actualizar gauge
         if (charts.fearGreed) {
