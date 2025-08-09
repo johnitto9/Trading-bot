@@ -1,0 +1,219 @@
+<!-- dashboard.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src * data: blob: 'unsafe-inline' 'unsafe-eval'; script-src * data: blob: 'unsafe-inline' 'unsafe-eval'; style-src * data: blob: 'unsafe-inline'; connect-src *; img-src * data: blob:;">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trading Bot Dashboard</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Plotly - Asegurando que usamos la URL correcta -->
+  <script src="https://cdn.plot.ly/plotly-2.26.0.min.js"></script>
+  <!-- Lightweight Charts (si lo usas) -->
+  <script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
+  <!-- ApexCharts (opcional) -->
+  <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+  <!-- Swiper.js -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css"/>
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+  <header class="bg-gray-900 text-white shadow py-6 px-4 mb-8">
+    <h1 class="text-3xl font-bold text-center">Trading Bot Dashboard</h1>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 grid gap-8 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+
+    <!-- Recent Backtests -->
+    <section class="bg-white rounded-xl shadow-lg p-6 col-span-1 md:col-span-2">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-semibold">Recent Backtests</h2>
+        <button id="run-backtest-btn" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+          Run New Backtest
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm text-gray-800">
+          <thead>
+            <tr>
+              <th class="px-2 py-1">Pair</th>
+              <th class="px-2 py-1">Date Range</th>
+              <th class="px-2 py-1">Timeframe</th>
+              <th class="px-2 py-1">Strategy</th>
+              <th class="px-2 py-1">Status</th>
+              <th class="px-2 py-1">User</th>
+              <th class="px-2 py-1">Timestamp</th>
+            </tr>
+          </thead>
+          <tbody id="backtests-table-body">
+            {% for b in backtests %}
+            <tr class="border-t">
+              <td class="px-2 py-1">{{ b.pair }}</td>
+              <td class="px-2 py-1">{{ b.start }} to {{ b.end }}</td>
+              <td class="px-2 py-1">{{ b.timeframe }}</td>
+              <td class="px-2 py-1">{{ b.strategy }}</td>
+              <td class="px-2 py-1">{{ b.status }}</td>
+              <td class="px-2 py-1">{{ b.user }}</td>
+              <td class="px-2 py-1">{{ b.timestamp }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Paper Trading -->
+    <section class="bg-white rounded-xl shadow-lg p-6">
+      <h2 class="text-xl font-semibold mb-4">Paper Trading</h2>
+      <span id="paper-status" class="font-bold text-green-600 mb-4 block">Stopped</span>
+      <div class="flex gap-2">
+        <button id="paper-start" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">Start</button>
+        <button id="paper-stop"  class="bg-red-500   text-white px-4 py-2 rounded hover:bg-red-600">Stop</button>
+      </div>
+    </section>
+
+    <!-- Live Trading -->
+    <section class="bg-white rounded-xl shadow-lg p-6">
+      <h2 class="text-xl font-semibold mb-4">Live Trading</h2>
+      <span id="live-status" class="font-bold text-red-600 mb-4 block">Stopped</span>
+      <div class="flex gap-2">
+        <button id="live-start" class="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">Start</button>
+        <button id="live-stop"  class="bg-red-500   text-white px-4 py-2 rounded hover:bg-red-600">Stop</button>
+      </div>
+    </section>
+
+    <!-- Live News -->
+    <section class="bg-white rounded-xl shadow-lg p-6 col-span-1 md:col-span-2">
+      <h2 class="text-xl font-semibold mb-4">Live News</h2>
+      <ul id="news-list" class="space-y-2">
+        <!-- aquí van las noticias -->
+      </ul>
+    </section>
+
+    <!-- BTC Price & Chart -->
+    <section class="bg-white rounded-xl shadow-lg p-6">
+      <h2 class="text-xl font-semibold mb-4">BTC Price & Indicators</h2>
+      <div class="flex items-baseline mb-4">
+        <span id="btc-price" class="text-2xl font-bold mr-2">$--.--</span>
+        <span id="btc-trend" class="text-green-600 font-semibold">↑</span>
+      </div>
+      <div id="btc-chart" class="w-full min-h-[220px] bg-white rounded shadow h-64 mb-4"></div>
+      <div class="space-y-1 text-sm">
+        <div><span class="font-semibold">RSI:</span>     <span id="btc-rsi">--</span></div>
+        <div><span class="font-semibold">MA(50):</span>  <span id="btc-ma50">--</span></div>
+        <div><span class="font-semibold">MA(200):</span> <span id="btc-ma200">--</span></div>
+      </div>
+    </section>
+
+    <!-- Fear & Greed Index -->
+    <section class="bg-white rounded-xl shadow-lg p-6" id="fng-card">
+      <h2 class="text-xl font-semibold mb-4">Fear &amp; Greed Index</h2>
+      <div id="fng-loading" class="text-gray-400 mb-2">Loading...</div>
+      <div id="fng-data" class="hidden">
+        <div class="flex items-center justify-between mb-2">
+          <div>
+            <span id="fng-value" class="text-3xl font-bold">--</span>
+            <span id="fng-classification" class="text-gray-600 ml-2">--</span>
+          </div>
+          <div class="text-xs text-gray-500">
+            <div id="fng-date">--</div>
+            <div id="fng-update">--</div>
+          </div>
+        </div>
+        <img src="https://alternative.me/crypto/fear-and-greed-index.png"
+             alt="Fear & Greed"
+             class="rounded shadow w-full max-w-xs mx-auto"/>
+      </div>
+      <div class="text-xs text-gray-400 mt-2">
+        Source:
+        <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" class="underline">
+          alternative.me
+        </a>
+      </div>
+    </section>
+
+    <!-- Whale Data (Swiper) -->
+    <section class="bg-white rounded-xl shadow-lg p-6" id="whale-card">
+      <h2 class="text-xl font-semibold mb-4 flex items-center">
+        Whale Data <span class="ml-2 text-blue-600 text-base">Live</span>
+      </h2>
+      <div class="swiper">
+        <div class="swiper-wrapper">
+
+          <!-- Overview -->
+          <div class="swiper-slide">
+            <div id="whale-resumen" class="min-h-[70px] text-gray-700">
+              <div id="whale-overview-spinner" class="flex flex-col items-center">
+                <svg class="animate-spin h-6 w-6 text-blue-600 mb-2" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                </svg>
+                <span>Cargando overview...</span>
+              </div>
+              <div id="whale-overview-error" class="text-red-600 text-sm mt-2 hidden"></div>
+              <div id="whale-overview-content" class="hidden overflow-auto"></div>
+            </div>
+          </div>
+
+          <!-- Activity -->
+          <div class="swiper-slide">
+            <div id="whale-actividad" class="min-h-[70px] text-gray-700">
+              <div id="whale-activity-spinner" class="flex flex-col items-center">
+                <svg class="animate-spin h-5 w-5 text-blue-500 mb-2" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                </svg>
+                <span>Cargando actividad...</span>
+              </div>
+              <div id="whale-activity-error" class="text-red-600 text-sm mt-2 hidden"></div>
+              <div id="whale-activity-content" class="hidden overflow-auto"></div>
+            </div>
+          </div>
+
+          <!-- Top Positions -->
+          <div class="swiper-slide">
+            <div id="whale-posiciones" class="min-h-[70px] text-gray-700">
+              <div id="whale-positions-spinner" class="flex flex-col items-center">
+                <svg class="animate-spin h-5 w-5 text-blue-500 mb-2" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                </svg>
+                <span>Cargando posiciones...</span>
+              </div>
+              <div id="whale-positions-error" class="text-red-600 text-sm mt-2 hidden"></div>
+              <div id="whale-positions-content" class="hidden overflow-auto"></div>
+            </div>
+          </div>
+
+        </div>
+        <div class="swiper-pagination mt-6 flex justify-center"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Backtest -->
+  <div id="backtest-modal" class="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50 hidden">
+    <div class="bg-white rounded-xl shadow-xl p-8 w-full max-w-md relative animate-fade-in">
+      <button id="close-modal" class="absolute top-2 right-2 text-gray-400 text-2xl">&times;</button>
+      <h3 class="text-lg font-bold mb-4">Run New Backtest</h3>
+      <form id="backtest-form" class="space-y-4">
+        <!-- campos -->
+      </form>
+    </div>
+  </div>
+
+  <!-- Scripts - Orden correcto para asegurar disponibilidad -->
+  <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+  <script src="/static/dashboard.js"></script>
+
+  <style>
+    .animate-fade-in { animation: fade-in 0.3s ease; }
+    @keyframes fade-in { from { opacity:0; transform:translateY(30px);} to { opacity:1; transform:none;} }
+    .swiper-pagination-bullet { background:#d1d5db!important; opacity:1; width:.75em; height:.75em; }
+    .swiper-pagination-bullet-active { background:#2563eb!important; }
+  </style>
+</body>
+</html>

@@ -1,0 +1,41 @@
+# Trading Platform - Análisis Cuantitativo
+# Requisitos para la plataforma de análisis quant integrada
+
+# FastAPI Core
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+pydantic==2.5.0
+pydantic-settings==2.1.0
+
+# Database
+asyncpg==0.29.0
+sqlalchemy[asyncio]==2.0.23
+alembic==1.13.0
+
+# HTTP Clients & Web
+httpx==0.25.2
+requests==2.31.0
+aiohttp==3.9.1
+
+# Data Processing & Analysis  
+pandas==2.1.4
+numpy==1.25.2
+scipy==1.11.4
+
+# Utilities
+python-dotenv==1.0.0
+python-multipart==0.0.6
+python-jose[cryptography]==3.3.0
+
+# Logging & Monitoring
+structlog==23.2.0
+
+# Development & Testing
+pytest==7.4.3
+pytest-asyncio==0.21.1
+httpx==0.25.2
+
+# Optional: For advanced features
+# plotly==5.17.0  # Para gráficos avanzados
+# celery==5.3.4   # Para tareas en background
+# redis==5.0.1    # Para cache y message broker

@@ -1,0 +1,88 @@
+"""
+Módulo core: Núcleo de funcionalidades del bot de trading.
+"""
+
+import logging
+from typing import Dict, Any, Optional
+from pathlib import Path
+import asyncio
+from datetime import datetime
+
+from utils.logger import setup_module_logger
+from utils.helpers import ensure_directory_exists
+from utils.error_handling import setup_error_handling
+from utils.logger.metric_logger import MetricsCollector
+
+class TradingCore:
+    """Clase principal que gestiona todos los componentes del bot."""
+    
+    def __init__(self, config: Dict[str, Any]):
+        self.config = config
+        self.logger = setup_module_logger("core")
+        self.metrics = MetricsCollector()
+        self._initialize_paths()
+        self._initialize_components()
+        self.is_running = False
+
+    def _initialize_paths(self):
+        """Inicializa las rutas necesarias para el bot."""
+        self.paths = {
+            'data': Path("data"),
+            'results': Path("results"),
+            'logs': Path("logs"),
+            'cache': Path("cache")
+        }
+        for path in self.paths.values():
+            ensure_directory_exists(path)
+            self.logger.info(f"Directorio asegurado: {path}")
+
+    async def _initialize_components(self):
+        """Inicializa los componentes principales del bot."""
+        try:
+            # Aquí se inicializarán los diferentes componentes
+            # como market_data_manager, decision_engine, etc.
+            self.logger.info("Componentes inicializados correctamente")
+        except Exception as e:
+            self.logger.error(f"Error inicializando componentes: {e}")
+            raise
+
+    async def start(self):
+        """Inicia el bot y todos sus componentes."""
+        if self.is_running:
+            self.logger.warning("El bot ya está en ejecución")
+            return
+        
+        try:
+            await self._initialize_components()
+            self.is_running = True
+            self.logger.info("Bot iniciado correctamente")
+        except Exception as e:
+            self.logger.error(f"Error iniciando el bot: {e}")
+            raise
+
+    async def stop(self):
+        """Detiene el bot y limpia recursos."""
+        if not self.is_running:
+            self.logger.warning("El bot no está en ejecución")
+            return
+        
+        try:
+            # Aquí se implementará la limpieza de recursos
+            self.is_running = False
+            self.logger.info("Bot detenido correctamente")
+        except Exception as e:
+            self.logger.error(f"Error deteniendo el bot: {e}")
+            raise
+
+    def get_status(self) -> Dict[str, Any]:
+        """Obtiene el estado actual del bot."""
+        return {
+            'is_running': self.is_running,
+            'start_time': self.start_time if hasattr(self, 'start_time') else None,
+            'components_status': self._get_components_status()
+        }
+
+    def _get_components_status(self) -> Dict[str, bool]:
+        """Obtiene el estado de los componentes individuales."""
+        # Implementar verificación de estado de componentes
+        return {}

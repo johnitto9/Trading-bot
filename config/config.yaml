@@ -1,0 +1,191 @@
+data:
+  type: postgresql
+  host: "ep-round-bonus-a5qfazp9.us-east-2.aws.neon.tech"
+  name: "trading1"
+  user: "trading1_owner"
+  password: "T6R3jcuekAQK"
+  sslmode: "require"
+  storage:
+    type: "sqlite"
+    path: "data/trading.db"
+  backup_interval: 86400
+  cache:
+    enabled: true
+    max_size: 100000
+    ttl: 3600
+
+api:
+  exchange:
+    name: binance
+    api_key: ""    # Se actualizará desde la GUI
+    secret: ""     # Se actualizará desde la GUI
+    testnet: false  # Forzado a mainnet para entorno real
+
+  openai:
+    api_key: "sk-proj-..."
+    model: "gpt-4"
+    fine_tuned_model: "gpt-4-mini-2024-07-18:personal::Ab9xuN5g"
+    max_tokens: 1000
+    
+  deepseek:
+    api_endpoint: "https://api.hyperbolic.ai/v1/chat/completions"
+    api_token: ""  # Se actualizará desde la GUI
+    model_name: "deepseek-ai/DeepSeek-R1"
+    max_tokens: 4000
+    temperature: 0.4
+    top_p: 0.95
+    timeout: 60
+    cache_ttl: 300  # 5 minutos
+
+trading:
+  risk_per_trade: 0.02
+  max_position_size: 0.1
+  max_positions: 3
+  stop_loss: 0.02
+  take_profit: 0.04
+  trailing_stop: true
+  trailing_stop_distance: 0.01
+  risk_multipliers:
+    LOW: 0.5
+    MEDIUM: 1.0
+    HIGH: 1.5
+  risk_parameters:
+    LOW:
+      stop_loss_pct: 1.0
+      take_profit_pct: 2.0
+    MEDIUM:
+      stop_loss_pct: 2.0
+      take_profit_pct: 4.0
+    HIGH:
+      stop_loss_pct: 3.0
+      take_profit_pct: 6.0
+
+risk_management:
+  circuit_breakers:
+    enabled: true
+    volatility_multiplier: 3.5
+    volume_multiplier: 5.0
+    gap_threshold: 0.05
+    auto_reset_hours: 24
+    ai_timeout_hours: 2  # Duración de circuit breaker activado por IA
+    
+  drawdown_protection:
+    enabled: true
+    thresholds:
+      - {drawdown: 0.05, reduction: 0.20}
+      - {drawdown: 0.10, reduction: 0.50}
+      - {drawdown: 0.15, reduction: 0.75}
+      - {drawdown: 0.20, reduction: 1.00}
+    
+  position_sizing:
+    method: "volatility"  # "fixed", "percentage", "volatility", "kelly"
+    risk_per_trade: 0.01  # 1% del capital
+    atr_multiplier: 2.0
+    max_position_size: 0.10  # 10% del capital
+    min_position_size: 0.01  # 1% del capital
+    
+  portfolio_risk:
+    max_correlation: 0.7
+    max_sector_exposure: 0.3
+    max_portfolio_var: 0.02
+    diversification_target: 5
+    
+  ai_risk_analyzer:
+    enabled: true
+    cache_ttl: 3600  # 1 hora
+    confidence_threshold: 0.7
+    market_regime_weight: 0.6
+    anomaly_detection_interval: 15  # minutos
+
+analysis:
+  technical:
+    rsi_period: 14
+    macd_fast: 12
+    macd_slow: 26
+    macd_signal: 9
+    bb_period: 20
+    bb_std: 2
+  sentiment:
+    use_gpt: true
+    use_fine_tuned_model: true
+    use_news: true
+    use_social: true
+    update_interval: 3600
+    hf:
+      model_name: "distilbert-base-uncased-finetuned-sst-2-english"
+    advanced:
+      threshold: 0.7
+      additional_sources:
+        - "reddit"
+        - "twitter"
+        
+  deepseek:
+    enabled: true
+    deepseek_threshold: 0.75  # Umbral de confianza para usar señales DeepSeek
+    confidence_threshold: 0.6  # Umbral para señales tradicionales
+    update_interval: 900  # 15 minutos
+    
+    market_regime:
+      enabled: true
+      timeframes: ["1h", "4h", "1d"]
+      weight: 0.6
+      
+    anomaly_detection:
+      enabled: true
+      sensitivity: 0.7  # 0-1, mayor es más sensible
+      auto_circuit_breaker: true
+
+backtest:
+  enabled: true
+  initial_balance: 10000
+  start_date: "2024-01-01"
+  end_date: "2024-12-31"
+  commission: 0.001
+  slippage: 0.001
+  concurrency: 10
+  
+  enhanced_engine:
+    enabled: true
+    slippage_model: "volatility"  # "fixed", "volatility", "volume"
+    market_impact: true
+    partial_fills: true
+    commission_structure: "percentage"  # "fixed", "percentage", "tiered"
+    
+  walk_forward:
+    enabled: true
+    window_size: 90  # días
+    step_size: 30    # días
+    min_train_size: 180  # días
+    anchored: false
+    
+  visualization:
+    interactive: true
+    save_html: true
+    metrics_to_show: ["equity", "drawdown", "monthly", "trades", "risk"]
+    
+  ai_analysis:
+    enabled: true
+    interval: 10  # Analizar cada 10 periodos para optimizar
+    simulate_responses: true  # Usar simulación en lugar de llamadas reales a API
+
+execution:
+  concurrency: 5
+  max_retries: 5
+  retry_backoff: "exponential"
+
+logging:
+  level: INFO
+  file: "logs/trading_bot.log"
+  max_size: 10000000
+  backup_count: 5
+
+gui:
+  theme: "dark"
+  chart_style: "candlestick"
+  update_interval: 1000
+  max_displayed_trades: 100
+  allow_backtest: true
+  api_input_enabled: true
+
+performance_monitor:
+  trades_window: 150

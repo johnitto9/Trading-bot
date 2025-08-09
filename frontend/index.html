@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trading Platform - Análisis Cuantitativo</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Chart.js para gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome para iconos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <i class="fas fa-chart-line"></i>
+                <h1>Trading Platform</h1>
+            </div>
+            <div class="status-indicators">
+                <div class="status-item" id="api-status">
+                    <i class="fas fa-circle"></i>
+                    <span>API</span>
+                </div>
+                <div class="status-item" id="db-status">
+                    <i class="fas fa-database"></i>
+                    <span>DB</span>
+                </div>
+                <div class="status-item" id="whale-status">
+                    <i class="fas fa-fish"></i>
+                    <span>Whales</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="tab-navigation">
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="monitor">
+                <i class="fas fa-desktop"></i>
+                Paper Trading / Monitor
+            </button>
+            <button class="tab-btn" data-tab="backtesting">
+                <i class="fas fa-flask"></i>
+                Laboratorio de Backtesting
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        
+        <!-- Monitor Tab -->
+        <div id="monitor-tab" class="tab-content active">
+            
+            <!-- Market Intelligence Panel -->
+            <section class="panel market-intelligence">
+                <div class="panel-header">
+                    <h2><i class="fas fa-brain"></i> Módulo de Inteligencia de Mercado</h2>
+                    <div class="panel-controls">
+                        <button id="refresh-intelligence" class="btn-icon">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="panel-content">
+                    <div class="intelligence-grid">
+                        <!-- Fear & Greed Index -->
+                        <div class="intelligence-card">
+                            <div class="card-header">
+                                <h3>Fear & Greed Index</h3>
+                                <i class="fas fa-thermometer-half"></i>
+                            </div>
+                            <div class="card-content">
+                                <div class="fg-gauge">
+                                    <div class="gauge-container">
+                                        <canvas id="fear-greed-gauge" width="120" height="120"></canvas>
+                                        <div class="gauge-value">
+                                            <span id="fear-greed-value">--</span>
+                                            <div id="fear-greed-label">Loading...</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Whale Alerts -->
+                        <div class="intelligence-card whale-alerts">
+                            <div class="card-header">
+                                <h3>Whale Activity</h3>
+                                <i class="fas fa-fish"></i>
+                            </div>
+                            <div class="card-content">
+                                <div id="whale-alerts" class="whale-list">
+                                    <div class="loading-spinner">
+                                        <i class="fas fa-spinner fa-spin"></i>
+                                        Loading whale data...
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Risk Assessment -->
+                        <div class="intelligence-card risk-assessment">
+                            <div class="card-header">
+                                <h3>Risk Assessment</h3>
+                                <i class="fas fa-shield-alt"></i>
+                            </div>
+                            <div class="card-content">
+                                <div class="risk-indicator">
+                                    <div id="risk-level" class="risk-level">
+                                        <span class="risk-indicator">CALCULANDO...</span>
+                                    </div>
+                                    <div id="confidence-score" class="risk-confidence">--</div>
+                                    <div id="risk-recommendation" class="risk-recommendation">HOLD</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Chart Panel -->
+            <section class="panel chart-panel">
+                <div class="panel-header">
+                    <h2><i class="fas fa-chart-area"></i> Gráfico Principal</h2>
+                    <div class="panel-controls">
+                        <select id="chart-symbol">
+                            <option value="BTCUSDT">BTC/USDT</option>
+                            <option value="ETHUSDT">ETH/USDT</option>
+                        </select>
+                        <button id="chart-refresh" class="btn-icon">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="panel-content">
+                    <div class="chart-container">
+                        <canvas id="main-chart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Live News Panel -->
+            <section class="panel news-panel">
+                <div class="panel-header">
+                    <h2><i class="fas fa-newspaper"></i> Noticias en Vivo</h2>
+                    <div class="panel-controls">
+                        <button id="refresh-news" class="btn-icon">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="panel-content">
+                    <div id="news-container" class="news-container">
+                        <div class="loading-spinner">
+                            <i class="fas fa-spinner fa-spin"></i>
+                            Cargando noticias...
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Control Panel -->
+            <section class="panel control-panel">
+                <div class="panel-header">
+                    <h2><i class="fas fa-sliders-h"></i> Panel de Control</h2>
+                </div>
+                <div class="panel-content">
+                    <div class="control-grid">
+                        <div class="control-card">
+                            <h4>Balance</h4>
+                            <div class="control-value">
+                                <span id="paper-balance">$10,000.00</span>
+                                <small>Paper Trading</small>
+                            </div>
+                        </div>
+                        
+                        <div class="control-card">
+                            <h4>PnL Today</h4>
+                            <div class="control-value">
+                                <span id="paper-pnl" class="positive">+$0.00</span>
+                                <small>Unrealized</small>
+                            </div>
+                        </div>
+
+                        <div class="control-card">
+                            <h4>Posiciones Activas</h4>
+                            <div class="control-value">
+                                <span id="open-positions">0</span>
+                                <small>Positions</small>
+                            </div>
+                        </div>
+
+                        <div class="control-card">
+                            <h4>Trading Status</h4>
+                            <div class="control-actions">
+                                <button id="start-paper-trading" class="btn-primary">
+                                    <i class="fas fa-play"></i>
+                                    Start Paper Trading
+                                </button>
+                                <button id="stop-paper-trading" class="btn-secondary" disabled>
+                                    <i class="fas fa-stop"></i>
+                                    Stop
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Backtest Tab -->
+        <div id="backtesting-tab" class="tab-content">
+            
+            <!-- Backtest Configuration -->
+            <section class="panel backtest-config">
+                <div class="panel-header">
+                    <h2><i class="fas fa-cogs"></i> Configuración de Backtesting</h2>
+                </div>
+                <div class="panel-content">
+                    <form id="backtest-form" class="backtest-form">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="backtest-symbol">Símbolo:</label>
+                                <select id="backtest-symbol" name="symbol" required>
+                                    <option value="BTC/USDT">BTC/USDT</option>
+                                    <option value="ETH/USDT">ETH/USDT</option>
+                                    <option value="BNB/USDT">BNB/USDT</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="backtest-start">Fecha Inicio:</label>
+                                <input type="date" id="backtest-start" name="start_date" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="backtest-end">Fecha Fin:</label>
+                                <input type="date" id="backtest-end" name="end_date" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="backtest-strategy">Estrategia:</label>
+                                <select id="backtest-strategy" name="strategy" required>
+                                    <option value="RSI_Crossover">RSI Crossover</option>
+                                    <option value="MA_Cross">Moving Average Cross</option>
+                                    <option value="Momentum">Momentum Strategy</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="backtest-capital">Capital Inicial:</label>
+                                <input type="number" id="backtest-capital" name="initial_capital" value="10000" min="1000" step="100">
+                            </div>
+
+                            <div class="form-group">
+                                <button type="submit" id="run-backtest" class="btn-primary">
+                                    <i class="fas fa-play"></i>
+                                    Ejecutar Backtest
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Backtest Results -->
+            <section class="panel backtest-results">
+                <div class="panel-header">
+                    <h2><i class="fas fa-chart-bar"></i> Resultados y KPIs</h2>
+                    <div class="panel-controls">
+                        <span id="backtest-status" class="status-badge">Ready</span>
+                    </div>
+                </div>
+                <div class="panel-content">
+                    <div id="results-container" class="results-container">
+                        <div class="no-results">
+                            <i class="fas fa-flask"></i>
+                            <p>Configure y ejecute un backtest para ver los resultados</p>
+                        </div>
+                    </div>
+                    
+                    <!-- KPI Cards (shown after backtest) -->
+                    <div id="kpi-grid" class="kpi-grid" style="display: none;">
+                        <div class="kpi-card">
+                            <h4>Total P&L</h4>
+                            <div class="kpi-value" id="kpi-pnl">$0.00</div>
+                            <div class="kpi-change" id="kpi-pnl-pct">0.00%</div>
+                        </div>
+                        
+                        <div class="kpi-card">
+                            <h4>Total Trades</h4>
+                            <div class="kpi-value" id="kpi-trades">0</div>
+                        </div>
+                        
+                        <div class="kpi-card">
+                            <h4>Win Rate</h4>
+                            <div class="kpi-value" id="kpi-winrate">0%</div>
+                        </div>
+                        
+                        <div class="kpi-card">
+                            <h4>Max Drawdown</h4>
+                            <div class="kpi-value" id="kpi-drawdown">0%</div>
+                        </div>
+                        
+                        <div class="kpi-card">
+                            <h4>Sharpe Ratio</h4>
+                            <div class="kpi-value" id="kpi-sharpe">0.00</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Backtest Chart -->
+            <section class="panel backtest-chart">
+                <div class="panel-header">
+                    <h2><i class="fas fa-line-chart"></i> Curva de Capital</h2>
+                </div>
+                <div class="panel-content">
+                    <div class="chart-container">
+                        <canvas id="backtest-chart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Backtest Trades Table -->
+            <section class="panel backtest-trades">
+                <div class="panel-header">
+                    <h2><i class="fas fa-table"></i> Desglose de Operaciones</h2>
+                    <div class="panel-controls">
+                        <button id="clear-backtest-btn" class="btn-secondary">
+                            <i class="fas fa-trash"></i>
+                            Limpiar
+                        </button>
+                    </div>
+                </div>
+                <div class="panel-content">
+                    <div class="table-container">
+                        <table class="trades-table">
+                            <thead>
+                                <tr>
+                                    <th>Fecha/Hora</th>
+                                    <th>Tipo</th>
+                                    <th>Precio</th>
+                                    <th>Cantidad</th>
+                                    <th>P&L</th>
+                                    <th>RSI</th>
+                                </tr>
+                            </thead>
+                            <tbody id="backtest-trades-body">
+                                <tr>
+                                    <td colspan="6" class="no-data">No hay trades de backtest disponibles</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay" style="display: none;">
+        <div class="loading-content">
+            <div class="loading-spinner-large"></div>
+            <p class="loading-text">Procesando...</p>
+        </div>
+    </div>
+    
+    <!-- Status Elements -->
+    <div id="system-status" style="display: none;">
+        <span class="status-dot"></span>
+        <span class="status-text">Sistema Online</span>
+    </div>
+
+    <!-- Script -->
+    <script src="app.js"></script>
+</body>
+</html>

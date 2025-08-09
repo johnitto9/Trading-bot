@@ -1,0 +1,92 @@
+# Core web framework
+fastapi==0.116.1
+uvicorn==0.29.0
+starlette==0.47.2
+
+# Database
+asyncpg==0.30.0
+psycopg2-binary==2.9.10
+SQLAlchemy==2.0.31
+alembic==1.16.2
+
+# HTTP clients and web scraping
+aiohttp==3.10.11
+requests==2.32.3
+beautifulsoup4==4.13.4
+playwright==1.54.0
+
+# Crypto exchange APIs
+ccxt==4.4.80
+python-binance==1.0.28
+
+# Data processing
+pandas==2.2.3
+numpy==2.2.5
+scipy==1.15.3
+
+# Technical analysis
+ta==0.11.0
+pandas-ta==0.3.14b0
+yfinance==0.2.65
+
+# AI/ML libraries
+openai==1.78.1
+transformers==4.54.1
+sentence-transformers==5.0.0
+scikit-learn==1.6.1
+huggingface-hub==0.34.3
+
+# Visualization
+plotly==5.18.0
+matplotlib==3.10.3
+
+# Configuration and environment
+python-dotenv==1.0.1
+PyYAML==6.0.2
+pydantic==1.10.13
+pydantic-settings==2.10.1
+
+# Async and utilities
+aiofiles==24.1.0
+anyio==4.9.0
+async-timeout==5.0.1
+asyncio-throttle==1.0.2
+
+# Logging and monitoring
+structlog==25.4.0
+coloredlogs==15.0.1
+
+# Testing
+pytest==8.2.2
+pytest-asyncio==0.21.1
+pytest-cov==6.1.1
+
+# Development tools
+black==25.1.0
+flake8==7.3.0
+ruff==0.12.5
+
+# Core Python utilities
+click==8.0.3
+python-dateutil==2.9.0.post0
+pytz==2025.2
+tzlocal==5.3.1
+typing-extensions==4.13.1
+packaging==25.0
+
+# Security
+cryptography==3.4.8
+bcrypt==4.3.0
+PyJWT==2.3.0
+
+# File handling
+pillow==11.2.1
+python-multipart==0.0.20
+
+# Additional utilities
+backoff==2.2.1
+tenacity==9.1.2
+cachetools==5.5.2
+
+# Windows-specific (avoid Linux-only packages)
+# Note: Removed pyinotify, command-not-found, and other Linux-only packages
