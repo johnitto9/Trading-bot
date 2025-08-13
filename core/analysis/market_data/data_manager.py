@@ -329,7 +329,8 @@ class MarketDataManager:
     async def fetch_ohlcv(self, symbol: str, timeframe: str, since: Optional[int] = None,
                           limit: int = 1000, retry: bool = True) -> pd.DataFrame:
         """
-        Obtiene datos OHLCV de manera asincrónica con caché y reintentos.
+        🩺 FASE 2: Adquisición de Datos Robustecida - Blindaje contra Ceguera Analítica
+        Obtiene datos OHLCV con validaciones exhaustivas para prevenir análisis sobre datos insuficientes.
 
         Args:
             symbol (str): Símbolo del par de mercado (e.g., 'BTC/USDT').
@@ -339,7 +340,7 @@ class MarketDataManager:
             retry (bool): Indica si debe reintentar en caso de fallo.
 
         Returns:
-            pd.DataFrame: DataFrame con los datos OHLCV.
+            pd.DataFrame: DataFrame con los datos OHLCV validados.
         """
         try:
             if self.is_backtest and not self.backtest_cache_enabled:
@@ -349,7 +350,11 @@ class MarketDataManager:
             cached_data = await self.cache.get(cache_key)
             if cached_data is not None:
                 logger.debug(f"Datos obtenidos del caché para {cache_key}")
-                return cached_data
+                # 🛡️ VALIDACIÓN: Verificar que los datos cacheados sean suficientes
+                if len(cached_data) < 50:
+                    logger.warning(f"Datos cacheados insuficientes ({len(cached_data)} velas), refrescando...")
+                else:
+                    return cached_data
 
             for attempt in range(self.retry_attempts):
                 try:
@@ -357,7 +362,10 @@ class MarketDataManager:
                         logger.error("Exchange no está inicializado.")
                         raise AnalysisError("Exchange no está inicializado.")
 
-                    ohlcv = await self.exchange.fetch_ohlcv(symbol, timeframe, since=since, limit=limit)
+                    # 🔧 ROBUSTECER: Ajustar parámetros para garantizar datos suficientes
+                    adjusted_limit = max(limit, 200)  # Mínimo 200 velas para análisis técnico robusto
+                    
+                    ohlcv = await self.exchange.fetch_ohlcv(symbol, timeframe, since=since, limit=adjusted_limit)
                     if not ohlcv:
                         logger.warning(f"fetch_ohlcv devolvió datos vacíos en intento {attempt + 1}")
                         continue
@@ -369,14 +377,43 @@ class MarketDataManager:
                     df['timestamp'] = pd.to_datetime(df['timestamp'], unit='ms')
                     df.set_index('timestamp', inplace=True)
 
+                    # 🛡️ GUARDA DE VALIDACIÓN CRÍTICA: Prevenir ceguera analítica
+                    if len(df) < 50:
+                        error_msg = f"CEGUERA ANALÍTICA DETECTADA: Solo {len(df)} velas obtenidas para {symbol}. Mínimo requerido: 50 para análisis técnico válido."
+                        logger.error(error_msg)
+                        
+                        if attempt == self.retry_attempts - 1:
+                            # Último intento: fallar de forma controlada con datos diagnósticos
+                            raise AnalysisError(f"DATOS INSUFICIENTES: {error_msg} | Parámetros: symbol={symbol}, timeframe={timeframe}, limit={adjusted_limit}")
+                        else:
+                            # Reintentar con límite mayor
+                            adjusted_limit = min(adjusted_limit * 2, 1500)
+                            logger.info(f"Reintentando con límite aumentado: {adjusted_limit}")
+                            await asyncio.sleep(self.retry_delay)
+                            continue
+
+                    # 📊 VALIDACIÓN ADICIONAL: Verificar consistencia de datos
+                    if df['close'].isnull().sum() > 0:
+                        logger.warning(f"Datos con valores nulos detectados para {symbol}")
+                        df = df.dropna()
+                        
+                    if len(df) < 50:
+                        logger.error(f"Después de limpiar nulos, datos insuficientes: {len(df)} velas")
+                        continue
+
+                    # DEBUG FORENSE: Verificar datos ANTES de indicadores técnicos
+                    logger.info(f"PRE-INDICADORES: DataFrame shape={df.shape}, len={len(df)}")
+                    logger.info(f"PRE-INDICADORES: Primeras 3 filas:\n{df.head(3)}")
+                    
                     # Agregar indicadores técnicos utilizando la biblioteca ta
-                    if not df.empty:
+                    if not df.empty and len(df) >= 50:
                         df = self._add_technical_indicators(df, timeframe)
+                    else:
+                        logger.error(f"DATOS CRÍTICOS INSUFICIENTES PARA INDICADORES: {len(df)} velas")
 
                     await self.cache.set(cache_key, df)
 
-                    if df.empty:
-                        logger.error("DataFrame de OHLCV está vacío después de fetch")
+                    logger.info(f"Datos OHLCV procesados para {symbol}: {len(df)} velas")
                     return df
 
                 except ccxt.NetworkError as e:

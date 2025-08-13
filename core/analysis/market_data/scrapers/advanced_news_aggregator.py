@@ -32,12 +32,12 @@ class AdvancedNewsAggregator:
     # NewsAPI Configuration  
     NEWSAPI_BASE_URL = "https://newsapi.org/v2/everything"
     
-    # RSS Feeds para crypto news
+    # RSS Feeds para crypto news - URLS CORREGIDAS
     RSS_FEEDS = [
         'https://cointelegraph.com/rss',
         'https://decrypt.co/feed', 
-        'https://bitcoinmagazine.com/.rss/full/',
-        'https://www.coindesk.com/arc/outboundfeeds/rss/',
+        'https://bitcoinmagazine.com/feed',           # FIXED: URL actualizada
+        'https://www.coindesk.com/arc/outboundfeeds/rss',  # FIXED: sin trailing slash
     ]
     
     def __init__(self, newsapi_key: Optional[str] = None):
@@ -132,20 +132,25 @@ class AdvancedNewsAggregator:
         Returns:
             List[Dict]: Lista de noticias estructuradas
         """
-        logger.info("[RSS] Iniciando fetch desde RSS feeds...")
+        logger.info(f"[RSS] FORENSE: Iniciando fetch desde {len(self.RSS_FEEDS)} RSS feeds...")
+        logger.info(f"[RSS] FORENSE: RSS_FEEDS configurados: {self.RSS_FEEDS}")
         news_items = []
+        feed_stats = {}
         
-        for feed_url in self.RSS_FEEDS:
+        for i, feed_url in enumerate(self.RSS_FEEDS):
             try:
-                logger.debug(f"[RSS] Procesando feed: {feed_url}")
+                logger.info(f"[RSS] FORENSE: Feed {i+1}/{len(self.RSS_FEEDS)}: {feed_url}")
                 feed = feedparser.parse(feed_url)
                 source_name = feed.feed.get('title', feed_url.split('/')[2])
+                logger.info(f"[RSS] FORENSE: Feed parsed - source_name='{source_name}', entries_count={len(feed.entries)}")
                 
+                feed_count = 0
                 for entry in feed.entries[:10]:  # Limit to 10 entries per feed
                     title = entry.get('title', '').strip()
                     url = entry.get('link', '').strip()
                     
                     if not title or not url:
+                        logger.debug(f"[RSS] FORENSE: Skipping entry - empty title or URL")
                         continue
                         
                     # Parse published date
@@ -155,22 +160,74 @@ class AdvancedNewsAggregator:
                     else:
                         published_at = datetime.utcnow()
                     
-                    news_items.append({
+                    news_item = {
                         'title': title,
                         'url': url,
                         'published_at': published_at,
                         'source': source_name
-                    })
+                    }
+                    news_items.append(news_item)
+                    feed_count += 1
+                    
+                    logger.debug(f"[RSS] FORENSE: Added item from {source_name}: {title[:50]}...")
                 
-                logger.debug(f"[RSS] Feed {source_name}: procesado")
+                feed_stats[source_name] = feed_count
+                logger.info(f"[RSS] FORENSE: Feed {source_name}: {feed_count} articles added")
                 time.sleep(1)  # Be respectful with requests
                 
             except Exception as e:
-                logger.warning(f"[RSS] Error processing feed {feed_url}: {e}")
+                logger.error(f"[RSS] FORENSE: Error processing feed {feed_url}: {e}")
+                feed_stats[feed_url] = 0
                 continue
         
-        logger.info(f"[RSS] {len(news_items)} noticias obtenidas de RSS feeds")
-        return news_items
+        logger.info(f"[RSS] FORENSE: RESUMEN FINAL - {len(news_items)} noticias obtenidas")
+        logger.info(f"[RSS] FORENSE: Stats por fuente: {feed_stats}")
+        
+        # 🎯 MIX INTELIGENTE: Shuffle para diversidad en primeros artículos
+        mixed_news = self._intelligent_mix(news_items)
+        
+        # ANÁLISIS DE DIVERSIDAD POST-MIX
+        sources = [item['source'] for item in mixed_news]
+        unique_sources = list(set(sources))
+        logger.info(f"[RSS] FORENSE: Fuentes únicas POST-MIX: {unique_sources}")
+        
+        for source in unique_sources:
+            count = sources.count(source)
+            logger.info(f"[RSS] FORENSE: {source}: {count} artículos POST-MIX")
+            
+        # Log primeros 5 después del mix
+        logger.info("[RSS] FORENSE: Primeros 5 POST-MIX:")
+        for i, news in enumerate(mixed_news[:5]):
+            logger.info(f"[RSS] FORENSE: {i+1}. [{news['source']}] {news['title'][:50]}...")
+        
+        return mixed_news
+    
+    def _intelligent_mix(self, news_items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """
+        Mix inteligente para asegurar diversidad en los primeros artículos
+        """
+        if len(news_items) <= 3:
+            return news_items
+            
+        # Agrupar por fuente
+        by_source = {}
+        for item in news_items:
+            source = item['source']
+            if source not in by_source:
+                by_source[source] = []
+            by_source[source].append(item)
+        
+        # Crear mix balanceado: round-robin entre fuentes
+        mixed = []
+        max_per_source = max(len(items) for items in by_source.values())
+        
+        for i in range(max_per_source):
+            for source, items in by_source.items():
+                if i < len(items):
+                    mixed.append(items[i])
+        
+        logger.info(f"[RSS] FORENSE: Mix inteligente aplicado - {len(mixed)} articles mezclados")
+        return mixed
     
     @retry(
         reraise=True,

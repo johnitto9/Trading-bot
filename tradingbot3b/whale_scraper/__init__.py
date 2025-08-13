@@ -1,1 +1,0 @@
-# Whale Scraper package init

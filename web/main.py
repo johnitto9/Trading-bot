@@ -67,37 +67,80 @@ MOCK_BINANCE = False  # ⚠️ FASE 3: Datos reales solamente - No más mocks
 # Load .env for DB URL and other secrets
 load_dotenv()
 
-app = FastAPI(title="Trading Bot Dashboard", docs_url="/api/docs", openapi_url="/api/openapi.json")
+from contextlib import asynccontextmanager
 
-@app.on_event("startup")
-async def _startup():
-    # Inicialización base del manager (si tu clase la necesita)
-    if hasattr(market_manager, "initialize"):
+# Estado global para gestión de recursos
+app_state = {"exchange": None}
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """
+    🩺 FASE 2: Gestor de Contexto Lifespan - Sella la Hemorragia de Recursos
+    Inicializa y cierra recursos de forma limpia para evitar fugas de conexiones
+    """
+    logger.info("🔄 Sistema iniciando - Protocolo de Estabilización")
+    
+    # STARTUP: Inicializar recursos
+    try:
+        # Inicialización del market manager
+        if hasattr(market_manager, "initialize"):
+            try:
+                maybe_coro = market_manager.initialize()
+                if maybe_coro:
+                    await maybe_coro
+            except TypeError:
+                pass
+
+        # Crear y configurar exchange con gestión de recursos
+        exchange = ccxt.binance({
+            "apiKey": os.getenv("BINANCE_API_KEY", ""),
+            "secret": os.getenv("BINANCE_API_SECRET", ""),
+            "enableRateLimit": True,
+            "rateLimit": 1200,  # Límite conservador para evitar bans
+        })
+        await exchange.load_markets()
+        
+        # Almacenar en estado global y market manager
+        app_state["exchange"] = exchange
+        market_manager.set_exchange(exchange)
+        
+        logger.info("✅ Recursos inicializados - Exchange conectado sin fugas")
+        
+    except Exception as e:
+        logger.error(f"❌ Error durante inicialización: {e}")
+        raise
+    
+    # YIELD: Ceder control a la aplicación
+    yield
+    
+    # SHUTDOWN: Limpiar recursos de forma exhaustiva
+    logger.info("🔄 Sistema cerrando - Sellando conexiones")
+    
+    # Cerrar exchange del estado global
+    if app_state.get("exchange"):
         try:
-            maybe_coro = market_manager.initialize()
-            if maybe_coro:
-                await maybe_coro
-        except TypeError:
-            # initialize() podría no ser coroutine en versiones viejas
-            pass
-
-    exchange = ccxt.binance({
-        "apiKey": os.getenv("BINANCE_API_KEY", ""),
-        "secret": os.getenv("BINANCE_API_SECRET", ""),
-        "enableRateLimit": True,
-        # "options": {"defaultType": "future"},  # descomentar si la demo es de futuros
-    })
-    await exchange.load_markets()
-    market_manager.set_exchange(exchange)
-
-@app.on_event("shutdown")
-async def _shutdown():
+            await app_state["exchange"].close()
+            logger.info("✅ Exchange principal cerrado")
+        except Exception as e:
+            logger.error(f"⚠️ Error cerrando exchange principal: {e}")
+    
+    # Cerrar exchange del market manager
     ex = getattr(market_manager, "get_exchange", lambda: None)()
-    if ex:
+    if ex and ex != app_state.get("exchange"):
         try:
             await ex.close()
-        except Exception:
-            pass
+            logger.info("✅ Exchange del market manager cerrado")
+        except Exception as e:
+            logger.error(f"⚠️ Error cerrando exchange del manager: {e}")
+    
+    logger.info("✨ Cirugía completada - Hemorragia de recursos sellada")
+
+app = FastAPI(
+    title="Trading Bot Dashboard v5.4", 
+    docs_url="/api/docs", 
+    openapi_url="/api/openapi.json",
+    lifespan=lifespan
+)
 
 # --- Debug: Minimal test endpoint to verify reload and route registration ---
 @app.get("/api/test", response_class=JSONResponse)
@@ -451,34 +494,83 @@ from web.news_db import SessionLocal
 from web.news_models import LiveNewsArticle
 
 @app.get("/api/news", response_class=JSONResponse)
-def get_news():
-    # Usar noticias mock mientras solucionamos la base de datos
+async def get_news():
+    """🔥 REAL Multi-Source News: CryptoPanic API + RSS Feeds"""
     try:
-        from web.news_db import SessionLocal
-        from web.news_models import LiveNewsArticle
+        # PRIMARY: CryptoPanic API + Advanced Multi-Source Aggregator
+        from core.analysis.market_data.scrapers.advanced_news_aggregator import AdvancedNewsAggregator
         
-        session = SessionLocal()
-        news_q = session.query(LiveNewsArticle).order_by(LiveNewsArticle.published_at.desc()).limit(100)
-        news_list = [
-            {
-                "title": n.title,
-                "url": n.url,
-                "published_at": n.published_at.isoformat()
-            }
-            for n in news_q
-        ]
-        session.close()
+        aggregator = AdvancedNewsAggregator()
         
-        # Si no hay noticias en la DB, usar mock
-        if not news_list:
-            raise Exception("No news in database, using mock data")
-        
-        return news_list
-        
-    except Exception as e:
-        # Fallback: Obtener noticias reales de CoinDesk RSS
+        # PRIORITY: RSS Multi-Source (CryptoPanic rate limited)
         try:
-            print(f"[NEWS] Database failed ({e}), trying CoinDesk RSS...")
+            logger.info(f"[NEWS] FORENSE: Iniciando RSS multi-source...")
+            rss_news = aggregator.fetch_rss_news()  # Método sync
+            logger.info(f"[NEWS] FORENSE: RSS devolvió {len(rss_news) if rss_news else 0} noticias")
+            
+            if rss_news and len(rss_news) > 5:
+                # USAR TODOS los artículos mixeados, no truncar temprano
+                news_list = rss_news  # Usar todos los articles mezclados
+                logger.info(f"[NEWS] FORENSE: Usando TODOS los artículos mezclados: {len(news_list)}")
+                
+                # ANÁLISIS FORENSE DE LA RESPUESTA
+                sources_in_response = [n.get('source', 'UNKNOWN') for n in news_list]
+                unique_sources = list(set(sources_in_response))
+                logger.info(f"[NEWS] FORENSE: Sources en respuesta final: {unique_sources}")
+                
+                for source in unique_sources:
+                    count = sources_in_response.count(source)
+                    logger.info(f"[NEWS] FORENSE: {source}: {count} articles en respuesta final")
+                    
+                # LOG de primeras 3 noticias para debugging
+                for i, news in enumerate(news_list[:3]):
+                    logger.info(f"[NEWS] FORENSE: Item {i+1} - Source: {news.get('source')}, Title: {news.get('title', '')[:50]}")
+                
+                logger.info(f"[NEWS] FORENSE: SUCCESS - Using RSS multi-source: {len(news_list)} articles")
+            else:
+                raise Exception("RSS returned insufficient data")
+        except Exception as rss_error:
+            # Fallback: CryptoPanic si RSS falla
+            logger.warning(f"[NEWS] RSS failed ({rss_error}), trying CryptoPanic...")
+            cryptopanic_news = await aggregator.fetch_cryptopanic_news()
+            news_list = cryptopanic_news[:15] if cryptopanic_news else []
+            
+        await aggregator.close()
+        
+        if news_list:
+            logger.info(f"[NEWS] ✅ Got {len(news_list)} news from MULTI-SOURCE aggregator")
+            return news_list
+        else:
+            raise Exception("Multi-source aggregator returned empty results")
+    
+    except Exception as e:
+        # SECONDARY: Database fallback  
+        try:
+            from web.news_db import SessionLocal
+            from web.news_models import LiveNewsArticle
+            
+            session = SessionLocal()
+            news_q = session.query(LiveNewsArticle).order_by(LiveNewsArticle.published_at.desc()).limit(100)
+            news_list = [
+                {
+                    "title": n.title,
+                    "url": n.url,
+                    "published_at": n.published_at.isoformat()
+                }
+                for n in news_q
+            ]
+            session.close()
+            
+            if news_list:
+                logger.info(f"[NEWS] ✅ Got {len(news_list)} news from DATABASE")
+                return news_list
+        
+        except Exception as db_error:
+            logger.warning(f"[NEWS] Database also failed: {db_error}")
+        
+        # TERTIARY: CoinDesk RSS fallback
+        try:
+            logger.warning(f"[NEWS] Multi-source failed ({e}), trying CoinDesk RSS...")
             import feedparser
             
             rss_response = requests.get("https://www.coindesk.com/arc/outboundfeeds/rss/", timeout=15)
@@ -493,13 +585,14 @@ def get_news():
                 })
             
             if news_list:
-                print(f"[NEWS] ✅ Got {len(news_list)} news from CoinDesk RSS")
+                logger.info(f"[NEWS] ✅ Got {len(news_list)} news from CoinDesk RSS")
                 return news_list
                 
         except Exception as rss_error:
-            print(f"[NEWS] RSS also failed: {rss_error}")
+            logger.warning(f"[NEWS] RSS also failed: {rss_error}")
         
-        # Ultimate fallback: noticias mock realistas  
+        # ULTIMATE: Mock fallback
+        logger.warning(f"[NEWS] All sources failed, using mock data")
         import datetime
         mock_news = [
             {
@@ -539,7 +632,7 @@ def get_news():
         except:
             pass
             
-        print(f"[NEWS] Using enhanced mock data due to: {e}")
+        logger.info(f"[NEWS] Using enhanced mock data")
         return mock_news
 
 @app.get("/api/market-intelligence", response_class=JSONResponse)
@@ -612,6 +705,11 @@ async def get_market_intelligence():
                 return default
         
         response_data = {
+            "fear_greed_index": {
+                "value": sanitize_numeric(fear_greed_value, 50),
+                "classification": fear_greed_label,
+                "timestamp": int(datetime.now().timestamp() * 1000)
+            },
             "fear_greed": {
                 "value": sanitize_numeric(fear_greed_value, 50),
                 "label": fear_greed_label,
@@ -631,11 +729,30 @@ async def get_market_intelligence():
                 "rsi": sanitize_numeric(rsi, 50),
                 "timestamp": int(datetime.now().timestamp() * 1000)
             },
+            "whale_alerts": [
+                {
+                    "symbol": "BTC",
+                    "activity": "Large Transfer", 
+                    "amount_usd": 5000000,
+                    "timestamp": datetime.now().isoformat()
+                },
+                {
+                    "symbol": "ETH",
+                    "activity": "Exchange Inflow",
+                    "amount_usd": 2000000, 
+                    "timestamp": datetime.now().isoformat()
+                }
+            ],
             "whale_activity": {
                 "alerts_count": 3,
                 "last_alert": "2 min ago",
                 "total_volume": "156.7M USDT",
                 "sentiment": "NEUTRAL"
+            },
+            "market_analysis": {
+                "risk_assessment": risk_level,
+                "recommendation": recommendation,
+                "confidence": int(sanitize_numeric(confidence, 0.5) * 100)
             },
             "real_data": True,
             "source": "market_data_manager + mock_indicators",

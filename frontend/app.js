@@ -518,22 +518,45 @@ function updateRiskAssessment(analysis) {
  */
 async function updateNews() {
     try {
+        console.log('[NEWS] FORENSE: Iniciando fetch de noticias...');
         showNewsLoading(true);
         
         const response = await fetch(`${API_BASE}/news`);
+        console.log(`[NEWS] FORENSE: Response status: ${response.status}`);
         
         if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
         }
         
         const data = await response.json();
+        console.log('[NEWS] FORENSE: Data received:', data);
+        console.log(`[NEWS] FORENSE: Tipo de data: ${typeof data}, es array: ${Array.isArray(data)}`);
+        
+        if (Array.isArray(data) && data.length > 0) {
+            console.log(`[NEWS] FORENSE: ${data.length} noticias recibidas`);
+            
+            // ANÁLISIS DE FUENTES
+            const sources = data.map(n => n.source).filter(Boolean);
+            const uniqueSources = [...new Set(sources)];
+            console.log(`[NEWS] FORENSE: Fuentes únicas: ${uniqueSources.join(', ')}`);
+            
+            uniqueSources.forEach(source => {
+                const count = sources.filter(s => s === source).length;
+                console.log(`[NEWS] FORENSE: ${source}: ${count} artículos`);
+            });
+            
+            // Log primeros 3 títulos
+            data.slice(0, 3).forEach((news, i) => {
+                console.log(`[NEWS] FORENSE: Item ${i+1} - Source: ${news.source}, Title: ${news.title?.substring(0, 60)}...`);
+            });
+        }
         
         displayNews(data);
         
-        console.log('✅ Noticias actualizadas correctamente');
+        console.log('NOTICIAS actualizadas correctamente');
         
     } catch (error) {
-        console.error('❌ Error actualizando noticias:', error);
+        console.error('[NEWS] FORENSE: Error actualizando noticias:', error);
         showNewsError(error.message);
     } finally {
         showNewsLoading(false);
@@ -552,8 +575,8 @@ function displayNews(newsData) {
         return;
     }
     
-    // Limit to first 8 news items
-    const limitedNews = newsArray.slice(0, 8);
+    // Limit to first 12 news items for better diversity display
+    const limitedNews = newsArray.slice(0, 12);
     
     const newsHTML = limitedNews.map(news => {
         const publishedDate = news.published_at 

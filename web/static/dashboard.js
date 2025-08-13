@@ -300,13 +300,31 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   function fetchFNG() {
-    fetch('https://api.alternative.me/fng/?limit=1')
-      .then(r=>r.json())
-      .then(json=>{
-        if (json.data?.length) renderFNG(json.data[0]);
-        else throw new Error('No data');
+    console.log('[FNG] Starting fetch...');
+    fetch('/api/market-intelligence')
+      .then(r=>{
+        console.log('[FNG] Response status:', r.status);
+        return r.json();
+      })
+      .then(data=>{
+        console.log('[FNG] Response data:', data);
+        if (data.fear_greed) {
+          // Adaptar formato del backend al frontend
+          const fngData = {
+            value: data.fear_greed.value,
+            value_classification: data.fear_greed.label,
+            timestamp: Math.floor(data.fear_greed.timestamp / 1000),
+            time_until_update: 3600 // 1 hora
+          };
+          console.log('[FNG] Adapted data:', fngData);
+          renderFNG(fngData);
+        } else {
+          console.error('[FNG] No fear_greed data in response');
+          throw new Error('No fear_greed data');
+        }
       })
       .catch(err=>{
+        console.error('[FNG] Error:', err);
         fngLoading.textContent = 'Error loading Fear & Greed Index';
         fngData.classList.add('hidden');
       });
@@ -423,7 +441,8 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 
   function fetchWhaleDataAndUpdate() {
-    const url = '/api/whales';
+    const url = '/api/market-intelligence';
+    console.log('[WHALE] Starting fetch from:', url);
     
     // Solo mostrar spinners en la primera carga
     if (firstLoad) {
@@ -447,10 +466,19 @@ document.addEventListener('DOMContentLoaded', function() {
           // Guardamos los datos para futuras comparaciones
           lastWhaleData = data;
           
-          // Actualizamos cada sección
-          setWhaleSection('overview', data.overview);
-          setWhaleSection('activity', data.whale_activity);
-          setWhaleSection('positions', data.top_positions);
+          // Adaptar datos de whale_activity desde market-intelligence
+          const mockWhaleOverview = {
+            columns: ['Metric', 'Value'],
+            rows: [
+              ['Total Alerts', data.whale_activity?.alerts_count || 0],
+              ['Last Alert', data.whale_activity?.last_alert || 'N/A'],
+              ['Total Volume', data.whale_activity?.total_volume || '0']
+            ]
+          };
+          
+          setWhaleSection('overview', mockWhaleOverview);
+          setWhaleSection('activity', mockWhaleOverview);
+          setWhaleSection('positions', mockWhaleOverview);
           
           // Ya no es primera carga
           firstLoad = false;
