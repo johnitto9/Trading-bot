@@ -1,365 +1,258 @@
-# 📊 Plataforma de Análisis Cuant y Simulación de Trading
-
-> **Una plataforma completa de análisis cuantitativo que combina inteligencia de mercado avanzada, backtesting modular sofisticado y gestión de riesgo basada en reglas para optimizar estrategias de trading.**
+# 🐋 Leviathan — Plataforma de Análisis Cuant & Simulación de Trading
 
 [![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.104+-green.svg)](https://fastapi.tiangolo.com)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Latest-blue.svg)](https://postgresql.org)
-[![Architecture](https://img.shields.io/badge/Architecture-Modular-brightgreen.svg)](https://en.wikipedia.org/wiki/Strategy_pattern)
+![Architecture](https://img.shields.io/badge/Architecture-Strategy%20Pattern-brightgreen.svg)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![Frontend](https://img.shields.io/badge/Frontend-Vanilla%20JS%20%7C%20SPA%20(optional)-orange)
 
-## 🎯 Descripción del Proyecto
+> **TL;DR**: Plataforma de **I+D cuant** con tres pilares: **inteligencia de mercado** (whales + news + sentimiento), **backtesting modular** (Strategy Pattern) y **gestión de riesgo** basada en reglas.  
+> API en **FastAPI (puerto 8000)** + front **Vanilla** liviano (Vite) / SPA opcional. **No** promete rentabilidad: está hecha para **experimentar, validar y mostrar arquitectura**.
 
-Esta plataforma representa la evolución de un sistema de trading automatizado hacia una **solución integral de análisis cuantitativo de nivel empresarial**. Combina técnicas avanzadas de análisis de mercado en tiempo real, monitorización inteligente de actividad whale, y un **motor de backtesting modular revolucionario** para proporcionar insights accionables y validación rigurosa de estrategias de trading.
+---
 
-**Propósito:** Demostrar capacidades técnicas avanzadas en el desarrollo de sistemas financieros complejos, implementando patrones de diseño profesionales, arquitectura escalable y herramientas de análisis institucional.
+## 🎯 Objetivo
 
-## 🏛️ Arquitectura Modular de Estrategias - Innovación Clave
+- Demostrar **arquitectura empresarial** en sistemas financieros (asíncrono, desacoplado, testeable).
+- Explorar si la **fusión de señales heterogéneas** (whales + news + cuant) crea *edge* medible.
+- Ofrecer una **base sólida** para backtesting, simulación y, si se desea, integración live (paper/live).
 
-### 🔧 **Sistema de Strategy Pattern**
-La plataforma implementa un **diseño revolucionario** basado en el Strategy Pattern que permite:
+---
 
-```python
-# Ejemplo: Agregar nueva estrategia es trivial
-class MaCrossStrategy(Strategy):
-    async def generate_signals(self, market_data):
-        # Implementar lógica MA Cross
-        return signals
+## 🏛️ Arquitectura (alto nivel)
 
-# El BacktestEngine funciona automáticamente con cualquier estrategia
-engine = BacktestEngine()
-results = await engine.run_strategy_backtest(MaCrossStrategy(), "BTC/USDT", ...)
+```
+sources/            # scrapers + conectores (whales, news, exchanges)
+ ├─ whales/         # streams/polling de actividad inusual
+ ├─ news/           # fuentes públicas + clasificador simple
+backend/            # FastAPI + servicios (market_data, risk, decision_engine)
+ ├─ web/            # app FastAPI (routers, deps, middlewares)
+ ├─ services/       # estrategias, validadores, riesgo, cache
+ ├─ config/         # loaders y settings (.env / yaml)
+ └─ tests/          # pytest (mocks, fixtures, métricas)
+front-v3-vanilla/   # UI ligera (Vite + JS puro) con tests
+front-v2-spa/       # (opcional) SPA (React/Vue) con componentes reutilizables
+scripts/            # utilidades (arranque, semillas, verificación)
+docker/             # compose para DB/API (opcional)
 ```
 
-### 🚀 **Ventajas del Diseño Modular**
+**Backend**: FastAPI (async) + WebSockets, adapters (ccxt/binance), **Strategy Pattern** para estrategias pluggable, riesgos y validadores.  
+**Data**: PostgreSQL (histórico/auditoría) + caché en memoria (baja latencia).  
+**Front**: **Vanilla Vite** (rápido, portable), SPA opcional si se requiere estado complejo.
 
-1. **Extensibilidad Sin Límites**: Agregar nuevas estrategias sin modificar código existente
-2. **Testing Unificado**: Métricas consistentes entre todas las estrategias  
-3. **Escalabilidad Empresarial**: Soporte para ML, multi-timeframe, optimización de parámetros
-4. **Mantenibilidad**: Separación clara entre lógica de mercado y ejecución de estrategias
+---
 
-### 📈 **Estrategias Implementadas**
-- **RSI Crossover Strategy**: Estrategia de referencia con filtros avanzados de confianza
-- **Modular Framework**: Preparado para MA Cross, Bollinger Bands, ML-based strategies
-- **Future Ready**: Optimización genética, walk-forward analysis, multi-asset backtesting
+## 🔧 Strategy Pattern: diseño y ventaja
 
-## 🛠️ Stack Tecnológico
+```python
+class Strategy:
+    name: str
+    params: dict
 
-### Backend de Nivel Empresarial
-- **FastAPI** - Framework web asíncrono de alto rendimiento
-- **Python 3.10+** - Programación asíncrona avanzada con type hints
-- **PostgreSQL** - Base de datos relacional con soporte para análisis complejos
-- **SQLAlchemy Async** - ORM moderno con capacidades no bloqueantes
-- **Pydantic** - Validación de datos robusta y serialización automática
+    async def generate_signals(self, market_data):
+        raise NotImplementedError
 
-### Frontend Profesional
-- **HTML5/CSS3** - Interfaz web moderna y completamente responsiva
-- **JavaScript Vanilla ES6+** - Lógica del cliente optimizada sin dependencias pesadas
-- **Chart.js** - Visualización de datos interactiva y profesional
-- **Font Awesome** - Iconografía consistente y moderna
+class RSICrossoverStrategy(Strategy):
+    def __init__(self, rsi_low=30, rsi_high=70):
+        self.name = "RSI_Crossover"
+        self.params = {"rsi_low": rsi_low, "rsi_high": rsi_high}
 
-### Integración y Análisis
-- **Real-Time Intelligence** - Análisis de sentimiento y actividad whale en vivo
-- **RESTful API Design** - Arquitectura de servicios escalable con documentación automática
-- **Async Processing** - Operaciones no bloqueantes para máximo rendimiento
+    async def generate_signals(self, market_data):
+        # ... calcular RSI y puntos de cruce ...
+        return [{"side": "buy", "confidence": 0.62}]
 
-## 🚀 Características Principales
+# Motor de backtesting desacoplado de la estrategia
+engine = BacktestEngine()
+results = await engine.run_strategy_backtest(RSICrossoverStrategy(), "BTC/USDT", ...)
+```
 
-### 🧠 Módulo de Inteligencia de Mercado
-- **Fear & Greed Index**: Análisis del sentimiento del mercado con gauge visual
-- **Whale Activity Monitor**: Detección y análisis de transferencias significativas
-- **Motor de Riesgo Basado en Reglas**: Sistema multi-factor con scoring avanzado
-- **Noticias en Tiempo Real**: Feed de noticias crypto con categorización automática
+**Ventajas**  
+1) Extensibilidad real (agregar estrategias sin tocar el motor).  
+2) Métricas y reporting **uniformes** entre estrategias.  
+3) Escala a **ML**, multi-timeframe, optimización de hiperparámetros.  
+4) Mantenible: dominio separado de infraestructura/UI.
 
-### 📈 Laboratorio de Backtesting Modular
-- **Arquitectura Strategy Pattern**: Añadir nuevas estrategias sin modificar código
-- **Simulación Realista**: Costos de transacción, slippage, gestión de capital
-- **Métricas Profesionales**: Sharpe Ratio, Max Drawdown, Profit Factor, Win Rate
-- **Visualización Avanzada**: Curvas de equity interactivas y análisis detallado de trades
+**Estrategias incluidas / previstas**: RSI Crossover (base), MA Cross, Bollinger, ML Predictor, Walk-Forward, multi-asset, etc.
 
-### 🎛️ Paper Trading y Monitorización
-- **Dashboard en Tiempo Real**: Monitorización completa del estado del sistema
-- **Simulación de Trading**: Ejecución virtual con condiciones de mercado reales
-- **Gestión de Portafolio**: Seguimiento de posiciones, balance y P&L en vivo
-- **Alertas Inteligentes**: Sistema de notificaciones basado en condiciones de mercado
+---
 
-### 🏗️ API RESTful Empresarial
-- **Endpoints Especializados**: `/api/market-intelligence`, `/api/backtest`, `/api/news`
-- **Documentación Automática**: OpenAPI/Swagger completamente integrado
-- **Manejo Robusto de Errores**: Sistema de excepciones con logging detallado
-- **Health Monitoring**: Checks de salud y métricas de sistema en tiempo real
+## 🧠 Inteligencia de Mercado
 
-## 📦 Estructura del Proyecto
+- **Fear & Greed** (indicador externo o proxy propio).  
+- **Whale Activity Monitor** (transferencias grandes / flujos).  
+- **News & Sentiment** (API pública + clasificación básica).  
+- **Risk Engine**: reglas multi-factor con scoring.
+
+---
+
+## ✨ Features clave
+
+- Backtesting modular (costos, slippage, sizing, métricas: Sharpe, MDD, PF, WinRate).  
+- Simulación (paper) y monitoreo (dashboard).  
+- API REST + WebSocket docs en `/docs` (OpenAPI/Swagger).  
+- Flags **MOCK** para correr sin APIs reales.  
+- Tests (pytest) y UI minimal para demo rápida.
+
+---
+
+## 🧩 Configuración — **.env obligatorio**
+
+Crea `backend/.env` (o raíz si tu loader lo permite) con **estas claves mínimas**:
+
+```env
+# ===== DATABASE =====
+DATABASE_URL=postgresql://tradingbot:supersecretpassword@localhost:5433/tradingbot_db
+
+# ===== BINANCE =====
+BINANCE_API_KEY=
+BINANCE_API_SECRET=
+BINANCE_TESTNET=0
+
+# ===== NEWS PROVIDER =====
+NEWS_API_KEY=
+
+# ===== LLM (DEEPSEEK R1) =====
+LLM_PROVIDER=deepseek
+DEEPSEEK_API_BASE=https://api.deepseek.com/v1
+DEEPSEEK_API_KEY=
+DEEPSEEK_MODEL=deepseek-reasoner
+
+# ===== APP MODES =====
+APP_ENV=production   # si no es 'production', el sistema puede activar MOCKs
+MOCK_BINANCE=0
+MOCK_NEWS=0
+MOCK_KB=0
+```
+
+Para el front **Vanilla** (`front-v3-vanilla/.env`):
+
+```env
+VITE_API_BASE_URL=http://127.0.0.1:8000/api
+```
+
+> Asegurate de ejecutar `load_dotenv()` antes de leer variables.
+
+---
+
+## 🚀 Cómo ejecutar
+
+### Opción A — Un‑clic (Windows)
+Usa `start_platform.bat` (incluido) para levantar todo:
+
+- Verifica Python y dependencias.
+- Activa `venv` y instala `requirements.txt` si falta.
+- Levanta FastAPI en **http://127.0.0.1:8000**.
+- (Opcional) abre el front **Vanilla** si detecta Vite.
+
+### Opción B — Manual (cross‑platform)
+
+**Backend**
+
+```bash
+cd backend
+python -m venv venv
+# Windows: .\venv\Scripts\activate
+# Linux/Mac: source venv/bin/activate
+pip install -r requirements.txt
+uvicorn web.main:app --host 127.0.0.1 --port 8000 --reload   # o app.main:app según tu módulo
+```
+
+**Front Vanilla (recomendado para demo)**
+
+```bash
+cd front-v3-vanilla
+npm install
+cp .env.example .env   # o crea .env con VITE_API_BASE_URL
+npm run dev            # Vite en http://localhost:5173
+```
+
+---
+
+## 🌐 Endpoints principales (API 8000)
+
+| Endpoint | Método | Descripción |
+|---|---|---|
+| `/api/market-intelligence` | GET | Inteligencia de mercado (FGI, whales, sentimiento) |
+| `/api/backtest` | POST | Ejecuta backtest con payload de estrategia |
+| `/api/news` | GET | Noticias categorizadas |
+| `/api/whale-alerts` | GET | Últimas detecciones de ballenas |
+| `/health` | GET | Estado del sistema |
+| `/docs` | GET | Swagger/OpenAPI |
+
+---
+
+## 📦 Estructura de referencia
 
 ```
 /trading_platform/
-│
-├── /backend/                   # 🔧 Servidor FastAPI de Nivel Empresarial
-│   └── /app/
-│       ├── /api/              # 🛣️  Rutas y endpoints RESTful
-│       │   └── routes.py      #     • Market Intelligence API
-│       │                      #     • Backtesting Engine API  
-│       │                      #     • News & Whale Alerts API
-│       ├── /core/             # 🧠 Lógica de Negocio Central
-│       │   └── logic.py       #     • Strategy Pattern Implementation
-│       │                      #     • Modular Backtest Engine
-│       │                      #     • Risk Management System
-│       ├── /database/         # 🗄️  Gestión de Persistencia
-│       │   ├── connection.py  #     • Async Database Connections
-│       │   └── schema.sql     #     • Database Schema Design
-│       └── main.py            # ⚡ FastAPI Application Entry Point
-│
-├── /frontend/                  # 🌐 Interfaz Web Profesional
-│   ├── index.html            # 📄 Single Page Application
-│   ├── style.css             # 🎨 Estilos responsivos y modernos
-│   └── app.js                # ⚙️  Lógica del cliente con Chart.js
-│
-├── start_platform.bat        # 🚀 Script de Inicio Un-Clic (NUEVO)
-├── requirements.txt          # 📋 Dependencias principales
-├── verify_platform.py        # ✅ Sistema de verificación automática
-└── README.md                 # 📖 Documentación completa (este archivo)
+├── backend/
+│   ├── web/                # routers, deps, middlewares
+│   ├── services/           # estrategias, motor, riesgo
+│   ├── config/             # settings y loaders
+│   ├── tests/              # pytest
+│   └── main.py (opcional)  # si usas app.main:app
+├── front-v3-vanilla/       # Vite + JS
+├── scripts/
+│   ├── start_platform.bat
+│   └── verify_platform.py  # (opcional)
+├── docker/
+│   └── docker-compose.yml
+└── README.md
 ```
 
-## 🚀 Cómo Ejecutar - Experiencia Un-Clic
+---
 
-### ⚡ **Inicio Rápido (Recomendado)**
-
-**¡Nueva funcionalidad! Ejecute toda la plataforma con un solo comando:**
+## 🧰 Testing
 
 ```bash
-# Windows - Experiencia completamente automatizada
-start_platform.bat
-
-# El script automáticamente:
-# ✅ Verifica Python y dependencias
-# ✅ Activa entorno virtual  
-# ✅ Instala librerías faltantes
-# ✅ Inicia backend FastAPI en puerto 8002
-# ✅ Abre frontend en el navegador
-# ✅ Proporciona URLs de acceso y monitoreo
+cd backend
+pytest -q
 ```
 
-### 🔧 **Instalación Manual (Desarrollo)**
+Front: unit tests a helpers (Vitest/Jest) y pruebas manuales sobre datos reales/simulados.
 
-Si prefiere configuración manual o desarrollo:
+---
 
-1. **Configurar Entorno**
-   ```bash
-   # Clonar repositorio
-   git clone <repository-url>
-   cd trading_platform
-   
-   # Crear y activar entorno virtual
-   python -m venv venv
-   venv\Scripts\activate  # Windows
-   source venv/bin/activate  # Linux/Mac
-   ```
+## 🐳 Docker (opcional)
 
-2. **Instalar Dependencias**
-   ```bash
-   pip install -r requirements.txt
-   ```
+`docker/docker-compose.yml` típico para DB + API:
 
-3. **Verificar Instalación**
-   ```bash
-   python verify_platform.py
-   ```
+```yaml
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: tradingbot
+      POSTGRES_PASSWORD: supersecretpassword
+      POSTGRES_DB: tradingbot_db
+    ports: ["5433:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
 
-4. **Iniciar Sistema**
-   ```bash
-   # Backend (Terminal 1)
-   cd backend/app
-   python main.py
-   
-   # Frontend - Abrir en navegador
-   # frontend/index.html
-   ```
+  api:
+    build: ./backend
+    env_file: ./backend/.env
+    ports: ["8000:8000"]
+    depends_on: [db]
 
-## 🌐 Acceso a la Aplicación
-
-Una vez iniciado el sistema:
-
-| Componente | URL | Descripción |
-|------------|-----|-------------|
-| 🖥️ **Frontend Principal** | `frontend/index.html` | Dashboard interactivo completo |
-| 📊 **API Backend** | `http://localhost:8002/api` | Endpoints REST principales |
-| 📚 **Documentación API** | `http://localhost:8002/api/docs` | Swagger UI interactivo |
-| 💓 **Health Check** | `http://localhost:8002/health` | Estado del sistema en tiempo real |
-
-## 📚 Uso de la API - Ejemplos Avanzados
-
-### 🧠 **Inteligencia de Mercado**
-```javascript
-// Obtener análisis completo de mercado
-const response = await fetch('http://localhost:8002/api/market-intelligence');
-const intelligence = await response.json();
-
-console.log('Fear & Greed Index:', intelligence.fear_greed_index.value);
-console.log('Risk Assessment:', intelligence.market_analysis.risk_assessment);
-console.log('Trading Recommendation:', intelligence.market_analysis.recommendation);
+volumes:
+  pgdata: {}
 ```
 
-### 🧪 **Backtesting Modular**
-```javascript
-// Ejecutar backtest con configuración personalizada
-const backtestRequest = {
-    symbol: "BTC/USDT",
-    start_date: "2024-01-01", 
-    end_date: "2024-12-31",
-    strategy: "RSI_Crossover",
-    initial_capital: 10000
-};
+---
 
-const response = await fetch('http://localhost:8002/api/backtest', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(backtestRequest)
-});
-```
+## 🚦 Disclaimers
 
-### 📰 **Noticias y Alertas**
-```javascript
-// Obtener noticias recientes categorizadas
-const news = await fetch('http://localhost:8002/api/news');
-const whaleAlerts = await fetch('http://localhost:8002/api/whale-alerts?limit=10');
-```
-
-## 🎨 Decisiones de UI/UX y Arquitectura
-
-### 🎯 **Elección de Chart.js vs Alternativas**
-
-**¿Por qué Chart.js?**
-- ✅ **Rendimiento Superior**: Optimizado para grandes datasets financieros
-- ✅ **Facilidad de Integración**: Sin dependencias complejas, carga rápida
-- ✅ **Flexibilidad**: Personalización completa de visualizaciones
-- ✅ **Estabilidad**: Biblioteca madura con amplio soporte de comunidad
-
-**vs. Alternativas:**
-- 📊 **D3.js**: Más potente pero complejo, overhead innecesario para este caso
-- 📈 **ApexCharts**: Funcional pero menos optimizado para datos en tiempo real
-- 🏗️ **TradingView**: Excelente pero propietario, limitaciones de customización
-
-### 🚫 **Ausencia Deliberada de Order Book**
-
-**Decisión Arquitectónica Consciente:**
-1. **Enfoque en Análisis**: La plataforma se centra en backtesting y análisis, no ejecución
-2. **Performance**: Order book real-time requiere WebSockets y recursos intensivos
-3. **Alcance del Proyecto**: Demostrar capacidades de análisis cuantitativo, no trading execution
-4. **Futuro**: Fácil agregar como módulo independiente sin afectar arquitectura actual
-
-## 🧪 Testing y Validación
-
-### ✅ **Verificación Automática del Sistema**
-```bash
-python verify_platform.py
-```
-
-### 🔍 **Testing de Integración**
-```bash
-# Verificar endpoints principales
-curl http://localhost:8002/health
-curl http://localhost:8002/api/market-intelligence
-```
-
-### 📊 **Monitorización en Producción**
-- **Health Checks**: Endpoint `/health` con métricas detalladas
-- **Error Tracking**: Logging comprehensivo con niveles configurables  
-- **Performance Metrics**: Tiempo de respuesta y uso de recursos
-
-## 🔮 Arquitectura Future-Ready
-
-### 🤖 **Preparado para Machine Learning**
-```python
-# Ejemplo: Integrar ML es trivial con la arquitectura actual
-class MLPredictorStrategy(Strategy):
-    def __init__(self, model_path):
-        self.model = load_model(model_path)
-        super().__init__("ML_Predictor", {"model": model_path})
-    
-    async def generate_signals(self, market_data):
-        predictions = self.model.predict(market_data)
-        return self.convert_predictions_to_signals(predictions)
-```
-
-### 📊 **Escalabilidad Empresarial**
-- **Multi-Asset Backtesting**: Portfolio strategies across múltiples instrumentos
-- **Parameter Optimization**: Grid search y genetic algorithms integrados
-- **Walk-Forward Analysis**: Validación robusta de estrategias
-- **Risk Management**: VaR, stress testing, correlation analysis
-
-### 🌐 **Integración de Datos Reales**
-- **Exchange APIs**: Conexión directa con Binance, Coinbase, etc.
-- **News Feeds**: Reuters, Bloomberg, CoinDesk integration
-- **On-Chain Analytics**: Whale tracking, DeFi metrics, NFT market data
-
-## 🚦 Estado del Proyecto
-
-| Componente | Estado | Descripción |
-|------------|--------|-------------|
-| ✅ **Backend API** | Completo | FastAPI con arquitectura modular implementada |
-| ✅ **Frontend Interface** | Completo | Dashboard responsivo con funcionalidad completa |
-| ✅ **Backtesting Engine** | Revolucionario | Strategy Pattern con sistema modular avanzado |
-| ✅ **Market Intelligence** | Operativo | Fear & Greed, Whale Alerts, News Feed integrados |
-| ✅ **One-Click Deployment** | Nuevo | Script automatizado para demostración profesional |
-| ✅ **Documentation** | Empresarial | Documentación completa con ejemplos y casos de uso |
-
-## 🎯 Demo y Presentación - Puntos Clave
-
-### ⚡ **Quick Start Demo**
-```bash
-# Demostración completa en 30 segundos
-start_platform.bat
-
-# Verificar sistema
-curl http://localhost:8002/health
-
-# Acceder al dashboard
-# frontend/index.html se abre automáticamente
-```
-
-### 🏆 **Highlights para Presentación**
-
-1. **🏛️ Arquitectura Profesional**
-   - Strategy Pattern implementado correctamente
-   - Separación clara backend/frontend/database
-   - Código documentado y mantenible
-
-2. **🚀 Experiencia de Usuario Superior**
-   - Inicio un-clic con script automatizado
-   - Dashboard interactivo y responsivo
-   - Feedback visual en tiempo real
-
-3. **🔧 API RESTful Completa**
-   - Documentación automática con Swagger
-   - Manejo robusto de errores y logging
-   - Endpoints especializados y bien estructurados
-
-4. **📊 Funcionalidad Real y Demostrable**
-   - Backtesting funcional con métricas reales
-   - Inteligencia de mercado actualizada
-   - Simulación realista de trading
-
-5. **🔮 Visión Future-Ready**
-   - Arquitectura preparada para ML integration
-   - Escalabilidad para múltiples estrategias
-   - Extensibilidad sin modificar código base
+- Proyecto **educativo/I+D**. No es consejo financiero. Preferir **paper trading**.
+- **Nunca** comitees secretos; usa `.env` y `.gitignore`.
+- Respeta términos de servicio y rate‑limits de cada API.
+- El scraping debe cumplir políticas de cada sitio.
 
 ---
 
 ## 📄 Licencia
 
-Este proyecto está licenciado bajo la Licencia MIT - ver el archivo [LICENSE](LICENSE) para más detalles.
+MIT. Ver `LICENSE`.
 
----
-
-## 🎯 Conclusión
-
-**Trading Platform - Análisis Cuantitativo** representa un sistema de nivel empresarial que demuestra:
-
-- ✅ **Expertise Técnico**: Implementación correcta de patrones de diseño profesionales
-- ✅ **Visión de Producto**: UX/UI optimizada para usuarios finales
-- ✅ **Escalabilidad**: Arquitectura preparada para crecimiento y nuevas funcionalidades  
-- ✅ **Calidad de Código**: Documentación completa, testing, y mejores prácticas
-- ✅ **Deployment**: Experiencia un-clic lista para demostración
-
-**Desarrollado como showcase de capacidades avanzadas en desarrollo de sistemas financieros complejos con arquitectura empresarial.**
+**Autor**: Juan Pablo Amorosi — GitHub: https://github.com/johnitto9 — LinkedIn: https://www.linkedin.com/in/juan-pablo-amorosi-8b5894193/
